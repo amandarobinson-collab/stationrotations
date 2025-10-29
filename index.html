@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Station Rotation</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+    
+    <style>
+        /* Basic Styles */
+        :root {
+            --primary-color: #4a90e2; /* Bright Blue */
+            --secondary-color: #50e3c2; /* Teal */
+            --accent-color: #f5a623; /* Orange */
+            --light-gray: #f4f4f4;
+            --dark-gray: #333;
+            --white: #ffffff;
+            --danger-color: #d0021b;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--light-gray);
+            color: var(--dark-gray);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+            transition: background-color 0.3s ease;
+        }
+
+        /* App Container */
+        #app-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: var(--white);
+            padding: 20px 30px;
+            text-align: center;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            font-weight: 600;
+        }
+
+        /* Setup Screen Styles */
+        #setup-screen {
+            padding: 30px;
+        }
+
+        .setup-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .setup-column {
+            background: #fafafa;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .setup-column h2 {
+            font-size: 1.4rem;
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--secondary-color);
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+
+        /* Input Styles */
+        .input-group {
+            display: flex;
+            margin-bottom: 10px;
+        }
+        .input-group input[type="text"] {
+            flex-grow: 1;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px 0 0 4px;
+            font-size: 1rem;
+        }
+        .input-group button {
+            padding: 12px 15px;
+            font-size: 1rem;
+            border: none;
+            background-color: var(--primary-color);
+            color: var(--white);
+            cursor: pointer;
+            border-radius: 0 4px 4px 0;
+            transition: background-color 0.2s ease;
+        }
+        .input-group button:hover {
+            background-color: #3a7bc8;
+        }
+
+        /* List Styles */
+        .item-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .item-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--white);
+            padding: 10px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        .delete-btn {
+            background: none;
+            border: none;
+            color: var(--danger-color);
+            cursor: pointer;
+            font-size: 1.2rem;
+            font-weight: bold;
+            padding: 0 5px;
+        }
+
+        /* Timer and Group Config */
+        .config-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 20px;
+            background: #fafafa;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        .config-item {
+            display: flex;
+            flex-direction: column;
+        }
+        .config-item label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #555;
+        }
+        .config-item input[type="number"],
+        .config-item select {
+            padding: 10px;
+            font-size: 1rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .toggle-switch {
+            display: flex;
+            align-items: center;
+        }
+        .toggle-switch span {
+            margin-right: 10px;
+        }
+        .toggle-switch input {
+            display: none;
+        }
+        .toggle-switch label {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 28px;
+            background-color: #ccc;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .toggle-switch label::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: white;
+            top: 4px;
+            left: 4px;
+            transition: transform 0.2s;
+        }
+        .toggle-switch input:checked + label {
+            background-color: var(--secondary-color);
+        }
+        .toggle-switch input:checked + label::after {
+            transform: translateX(22px);
+        }
+
+        /* Launch Button */
+        .launch-container {
+            text-align: center;
+            padding-top: 20px;
+            border-top: 2px dashed var(--light-gray);
+        }
+        #launch-btn {
+            background-color: var(--accent-color);
+            color: var(--white);
+            font-size: 1.5rem;
+            font-weight: 600;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        #launch-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        #launch-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Rotation Screen Styles */
+        #rotation-screen {
+            display: none; /* Hidden by default */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--dark-gray);
+            color: var(--white);
+            padding: 40px;
+            box-sizing: border-box;
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+        }
+
+        .rotation-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .rotation-header h2 {
+            font-size: 2.5rem;
+            margin: 0;
+        }
+        #exit-btn {
+            background: var(--danger-color);
+            color: var(--white);
+            border: none;
+            padding: 10px 20px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        #timer-display {
+            font-size: 18vw; /* Scales with viewport width */
+            font-weight: 700;
+            text-align: center;
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            color: var(--secondary-color);
+            text-shadow: 0 0 20px rgba(80, 227, 194, 0.3);
+        }
+
+        #timer-message {
+            text-align: center;
+            font-size: 3vw;
+            font-weight: 500;
+            color: var(--accent-color);
+            height: 4vw; /* Reserve space */
+        }
+
+        #groups-display-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            flex-shrink: 0;
+        }
+        .group-card {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid var(--primary-color);
+            border-radius: 8px;
+            padding: 15px;
+        }
+        .group-card h3 {
+            font-size: 1.8rem;
+            color: var(--primary-color);
+            margin: 0 0 10px 0;
+            border-bottom: 1px solid var(--primary-color);
+            padding-bottom: 5px;
+        }
+        .group-card .station-name {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: var(--secondary-color);
+        }
+        .group-card .student-list {
+            font-size: 1rem;
+            color: #eee;
+            margin-top: 10px;
+        }
+
+        /* Fullscreen Transition State */
+        #rotation-screen.transition-state {
+            background-color: var(--accent-color);
+        }
+        #rotation-screen.transition-state #timer-display {
+            color: var(--white);
+        }
+        #rotation-screen.transition-state .group-card {
+            border-color: var(--white);
+        }
+        #rotation-screen.transition-state .group-card h3 {
+            color: var(--white);
+            border-color: var(--white);
+        }
+        #rotation-screen.transition-state .group-card .station-name {
+            color: var(--dark-gray);
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <header>
+            <h1>🚀 Station Rotation Builder</h1>
+        </header>
+
+        <main id="setup-screen">
+            <div class="setup-grid">
+                <div class="setup-column">
+                    <h2>1. Add Students</h2>
+                    <div class="input-group">
+                        <input type="text" id="student-name-input" placeholder="Enter student name...">
+                        <button id="add-student-btn">Add</button>
+                    </div>
+                    <ul id="student-list" class="item-list"></ul>
+                </div>
+
+                <div class="setup-column">
+                    <h2>2. Create Stations</h2>
+                    <div class="input-group">
+                        <input type="text" id="station-name-input" placeholder="Enter station name...">
+                        <button id="add-station-btn">Add</button>
+                    </div>
+                    <ul id="station-list" class="item-list"></ul>
+                </div>
+
+                <div class="setup-column">
+                    <h2>3. Groups</h2>
+                    <p>Groups will be created based on the number of stations.</p>
+                    <div id="group-list">
+                        </div>
+                </div>
+            </div>
+
+            <div class="config-grid">
+                <div class="config-item">
+                    <label for="rotation-time">Rotation Time (minutes)</label>
+                    <input id="rotation-time" type="number" value="15" min="1">
+                </div>
+                <div class="config-item">
+                    <label for="transition-time">Transition Time (seconds)</label>
+                    <input id="transition-time" type="number" value="30" min="0">
+                </div>
+                <div class="config-item">
+                    <label>Assign Students to Groups</label>
+                    <button id="assign-groups-btn" style="padding: 10px; font-size: 1rem; background-color: var(--secondary-color); color: var(--dark-gray); border: none; border-radius: 4px; cursor: pointer; font-weight: 600;">Assign Students</button>
+                </div>
+                <div class="config-item">
+                    <label>Play Transition Sound?</label>
+                    <div class="toggle-switch">
+                        <span>No</span>
+                        <input type="checkbox" id="sound-toggle" checked>
+                        <label for="sound-toggle"></label>
+                        <span>Yes</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="launch-container">
+                <button id="launch-btn" disabled>🚀 Launch Rotations!</button>
+                <p id="launch-warning" style="color: var(--danger-color); font-weight: 500; display: none;">Add students and stations first!</p>
+            </div>
+        </main>
+
+        <div id="rotation-screen">
+            <header class="rotation-header">
+                <h2 id="rotation-round-title">Round 1</h2>
+                <button id="exit-btn">Exit & Reset</button>
+            </header>
+            
+            <div id="timer-message"></div>
+            <div id="timer-display">00:00</div>
+
+            <div id="groups-display-container">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- STATE ---
+            let students = [];
+            let stations = [];
+            let groups = [];
+            let currentRound = 1;
+            let timerInterval = null;
+            let rotationMinutes = 15;
+            let transitionSeconds = 30;
+            let totalRounds = 0;
+            let isTransition = false;
+            let synth; // For sound
+
+            // --- DOM ELEMENTS ---
+            const studentInput = document.getElementById('student-name-input');
+            const addStudentBtn = document.getElementById('add-student-btn');
+            const studentList = document.getElementById('student-list');
+            
+            const stationInput = document.getElementById('station-name-input');
+            const addStationBtn = document.getElementById('add-station-btn');
+            const stationList = document.getElementById('station-list');
+
+            const groupListContainer = document.getElementById('group-list');
+            const assignGroupsBtn = document.getElementById('assign-groups-btn');
+            
+            const rotationTimeInput = document.getElementById('rotation-time');
+            const transitionTimeInput = document.getElementById('transition-time');
+            const soundToggle = document.getElementById('sound-toggle');
+
+            const launchBtn = document.getElementById('launch-btn');
+            const launchWarning = document.getElementById('launch-warning');
+
+            const setupScreen = document.getElementById('setup-screen');
+            const rotationScreen = document.getElementById('rotation-screen');
+            const exitBtn = document.getElementById('exit-btn');
+            const roundTitle = document.getElementById('rotation-round-title');
+            const timerDisplay = document.getElementById('timer-display');
+            const timerMessage = document.getElementById('timer-message');
+            const groupsDisplayContainer = document.getElementById('groups-display-container');
+            
+            // --- SOUND SETUP ---
+            function setupSound() {
+                if (window.Tone && !synth) {
+                    synth = new Tone.Synth().toDestination();
+                }
+            }
+            
+            function playStartSound() {
+                if (soundToggle.checked && synth) {
+                    synth.triggerAttackRelease("C5", "0.5s", Tone.now());
+                }
+            }
+
+            function playTransitionSound() {
+                if (soundToggle.checked && synth) {
+                    const now = Tone.now();
+                    synth.triggerAttackRelease("G4", "0.2s", now);
+                    synth.triggerAttackRelease("C4", "0.2s", now + 0.3);
+                }
+            }
+
+            function playEndSound() {
+                if (soundToggle.checked && synth) {
+                    const now = Tone.now();
+                    synth.triggerAttackRelease("C5", "0.2s", now);
+                    synth.triggerAttackRelease("E5", "0.2s", now + 0.3);
+                    synth.triggerAttackRelease("G5", "0.2s", now + 0.6);
+                }
+            }
+
+            // --- SETUP FUNCTIONS ---
+
+            function addItem(name, list, dataArray, listElement) {
+                if (name.trim() === "") return;
+                
+                // Check for duplicates
+                if (dataArray.includes(name)) {
+                    alert(`${name} already exists!`);
+                    return;
+                }
+
+                dataArray.push(name);
+                const li = document.createElement('li');
+                li.textContent = name;
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = '×';
+                deleteBtn.className = 'delete-btn';
+                deleteBtn.onclick = () => {
+                    li.remove();
+                    // Remove from dataArray
+                    const index = dataArray.indexOf(name);
+                    if (index > -1) {
+                        dataArray.splice(index, 1);
+                    }
+                    updateUI();
+                };
+                
+                li.appendChild(deleteBtn);
+                listElement.appendChild(li);
+                updateUI();
+            }
+
+            function updateUI() {
+                // Update group assignments if stations change
+                if (stations.length > 0) {
+                    assignGroupsBtn.disabled = false;
+                } else {
+                    assignGroupsBtn.disabled = true;
+                }
+
+                // Check if ready to launch
+                if (students.length > 0 && stations.length > 0 && groups.length > 0) {
+                    launchBtn.disabled = false;
+                    launchWarning.style.display = 'none';
+                } else {
+                    launchBtn.disabled = true;
+                    launchWarning.style.display = 'block';
+                }
+            }
+            
+            function shuffleArray(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+            }
+
+            function assignStudentsToGroups() {
+                if (stations.length === 0 || students.length === 0) {
+                    alert("Please add stations and students first.");
+                    return;
+                }
+
+                // Create group structures
+                groups = [];
+                for (let i = 0; i < stations.length; i++) {
+                    groups.push({
+                        name: `Group ${i + 1}`,
+                        students: [],
+                        currentStationIndex: i
+                    });
+                }
+
+                // Shuffle students and distribute them
+                let shuffledStudents = [...students];
+                shuffleArray(shuffledStudents);
+                
+                let groupIndex = 0;
+                shuffledStudents.forEach(student => {
+                    groups[groupIndex].students.push(student);
+                    groupIndex = (groupIndex + 1) % groups.length; // Cycle through groups
+                });
+
+                // Update the UI
+                renderGroupList();
+                updateUI();
+            }
+
+            function renderGroupList() {
+                groupListContainer.innerHTML = ''; // Clear previous list
+                if (groups.length === 0) {
+                    groupListContainer.innerHTML = '<p>Click "Assign Students" to create groups.</p>';
+                    return;
+                }
+                
+                groups.forEach(group => {
+                    const groupDiv = document.createElement('div');
+                    groupDiv.style.marginBottom = '10px';
+                    groupDiv.innerHTML = `
+                        <h4 style="margin: 0; color: var(--primary-color);">${group.name}</h4>
+                        <p style="margin: 0; font-size: 0.9rem; color: #555;">${group.students.join(', ')}</p>
+                    `;
+                    groupListContainer.appendChild(groupDiv);
+                });
+            }
+
+            // --- ROTATION SCREEN FUNCTIONS ---
+            
+            function launchRotations() {
+                // Initialize sound on user interaction
+                setupSound();
+                if (window.Tone && Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+
+                // Get settings
+                rotationMinutes = parseInt(rotationTimeInput.value, 10);
+                transitionSeconds = parseInt(transitionTimeInput.value, 10);
+                totalRounds = stations.length;
+                currentRound = 1;
+                isTransition = false;
+
+                // Show rotation screen
+                setupScreen.style.display = 'none';
+                rotationScreen.style.display = 'flex';
+                
+                // Request fullscreen
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.warn(`Fullscreen request failed: ${err.message}`);
+                });
+
+                startRound();
+            }
+
+            function startRound() {
+                isTransition = false;
+                rotationScreen.classList.remove('transition-state');
+                
+                roundTitle.textContent = `Round ${currentRound}`;
+                timerMessage.textContent = "Work Time!";
+                
+                updateGroupDisplay();
+                startTimer(rotationMinutes * 60);
+                playStartSound();
+            }
+
+            function startTransition() {
+                isTransition = true;
+                rotationScreen.classList.add('transition-state');
+                
+                timerMessage.textContent = "Time to Rotate!";
+                
+                // Move groups to the next station
+                groups.forEach(group => {
+                    group.currentStationIndex = (group.currentStationIndex + 1) % stations.length;
+                });
+                
+                updateGroupDisplay(); // Show new locations
+                startTimer(transitionSeconds);
+                playTransitionSound();
+            }
+
+            function startTimer(durationInSeconds) {
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                }
+
+                let timer = durationInSeconds;
+
+                function tick() {
+                    const minutes = Math.floor(timer / 60);
+                    const seconds = timer % 60;
+                    
+                    timerDisplay.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                    
+                    if (timer > 0) {
+                        timer--;
+                    } else {
+                        clearInterval(timerInterval);
+                        timerCallback();
+                    }
+                }
+
+                tick(); // Run immediately
+                timerInterval = setInterval(tick, 1000);
+            }
+
+            function timerCallback() {
+                if (isTransition) {
+                    // Transition just ended, start next round
+                    currentRound++;
+                    if (currentRound <= totalRounds) {
+                        startRound();
+                    } else {
+                        endRotations();
+                    }
+                } else {
+                    // Round just ended
+                    if (currentRound < totalRounds && transitionSeconds > 0) {
+                        // Start transition if there is one
+                        startTransition();
+                    } else if (currentRound < totalRounds && transitionSeconds === 0) {
+                        // No transition, just go to next round
+                        // Move groups
+                        groups.forEach(group => {
+                            group.currentStationIndex = (group.currentStationIndex + 1) % stations.length;
+                        });
+                        currentRound++;
+                        startRound();
+                    } else {
+                        // Final round ended
+                        endRotations();
+                    }
+                }
+            }
+
+            function updateGroupDisplay() {
+                groupsDisplayContainer.innerHTML = '';
+                groups.forEach(group => {
+                    const stationName = stations[group.currentStationIndex];
+                    const groupCard = document.createElement('div');
+                    groupCard.className = 'group-card';
+                    groupCard.innerHTML = `
+                        <h3>${group.name}</h3>
+                        <div class="station-name">📍 ${stationName}</div>
+                        <div class="student-list">${group.students.join(', ')}</div>
+                    `;
+                    groupsDisplayContainer.appendChild(groupCard);
+                });
+            }
+
+            function endRotations() {
+                clearInterval(timerInterval);
+                timerDisplay.textContent = "Done!";
+                timerMessage.textContent = "Great job, everyone!";
+                roundTitle.textContent = "All Rotations Complete";
+                rotationScreen.classList.remove('transition-state');
+                playEndSound();
+                
+                // Optional: Exit fullscreen after a delay
+                setTimeout(() => {
+                    if (document.fullscreenElement) {
+                        document.exitFullscreen();
+                    }
+                }, 5000);
+            }
+
+            function resetApp() {
+                if (confirm("Are you sure you want to exit and reset the app? All progress will be lost.")) {
+                    if (document.fullscreenElement) {
+                        document.exitFullscreen();
+                    }
+
+                    // Reset state variables
+                    students = [];
+                    stations = [];
+                    groups = [];
+                    currentRound = 1;
+                    if (timerInterval) clearInterval(timerInterval);
+
+                    // Reset UI
+                    studentList.innerHTML = '';
+                    stationList.innerHTML = '';
+                    groupListContainer.innerHTML = '<p>Click "Assign Students" to create groups.</p>';
+                    
+                    rotationScreen.style.display = 'none';
+                    setupScreen.style.display = 'block';
+
+                    updateUI(); // Re-checks launch button state
+                }
+            }
+
+            // --- EVENT LISTENERS ---
+            addStudentBtn.addEventListener('click', () => {
+                addItem(studentInput.value, students, students, studentList);
+                studentInput.value = '';
+                studentInput.focus();
+            });
+            studentInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') addStudentBtn.click();
+            });
+
+            addStationBtn.addEventListener('click', () => {
+                addItem(stationInput.value, stations, stations, stationList);
+                stationInput.value = '';
+                stationInput.focus();
+                updateUI();
+            });
+            stationInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') addStationBtn.click();
+            });
+
+            assignGroupsBtn.addEventListener('click', assignStudentsToGroups);
+            launchBtn.addEventListener('click', launchRotations);
+            exitBtn.addEventListener('click', resetApp);
+            
+            // Initial UI check
+            updateUI();
+            renderGroupList();
+        });
+    </script>
+</body>
+</html>
